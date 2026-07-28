@@ -9,6 +9,7 @@ load_dotenv(override=False)
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
+        env_file=".env",
         env_ignore_empty=True,  # 让空字符串重新被视为未提供值
         extra="ignore",
     )
