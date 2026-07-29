@@ -1,0 +1,33 @@
+{
+  "data_notice": "教学用模拟状态数据，不代表任何真实企业系统。",
+  "services": [
+    {
+      "name": "公司 VPN",
+      "aliases": ["vpn", "远程接入", "远程办公"],
+      "status": "degraded",
+      "message": "部分用户可能遇到连接超时，IT 团队正在处理中。",
+      "updated_at": "2026-07-29T20:30:00+08:00"
+    },
+    {
+      "name": "企业邮箱",
+      "aliases": ["email", "mail", "邮箱"],
+      "status": "operational",
+      "message": "服务运行正常。",
+      "updated_at": "2026-07-29T20:30:00+08:00"
+    },
+    {
+      "name": "办公 Wi-Fi",
+      "aliases": ["wifi", "wi-fi", "无线网", "网络"],
+      "status": "operational",
+      "message": "服务运行正常。",
+      "updated_at": "2026-07-29T20:30:00+08:00"
+    },
+    {
+      "name": "代码托管平台",
+      "aliases": ["git", "gitlab", "代码仓库"],
+      "status": "maintenance",
+      "message": "今晚 23:00 至 23:30 进行计划维护。",
+      "updated_at": "2026-07-29T20:30:00+08:00"
+    }
+  ]
+}

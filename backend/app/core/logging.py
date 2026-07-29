@@ -4,12 +4,10 @@ DecisionFlow 全局日志配置模块。
 主要职责
 --------
 1. 为整个项目提供统一的日志配置。
-2. 开发环境使用 Rich 输出彩色日志。
-3. 测试、生产环境使用普通文本日志。
-4. 根据 settings.log_level 动态设置日志等级。
-5. 统一降低第三方库的日志噪声。
-6. 支持 Rich 彩色异常堆栈。
-7. 避免重复初始化日志 Handler。
+2. 所有环境使用易读的普通文本日志。
+3. 根据 settings.log_level 动态设置日志等级。
+4. 统一降低第三方库的日志噪声。
+5. 避免重复初始化日志 Handler。
 
 使用原则
 --------
@@ -53,25 +51,8 @@ from app.core.config import settings
 PLAIN_LOG_FORMAT: Final[str] = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 
 
-# RichHandler 已经会单独显示：
-# - 时间
-# - 日志级别
-# - 文件路径
-#
-# 因此 Formatter 中只需要保留 Logger 名称和消息，
-# 避免时间、级别重复出现。
-#
-# 示例：
-# 21:30:12  INFO  app.core.model | Model initialized  model.py:42
-RICH_LOG_FORMAT: Final[str] = "%(name)s | %(message)s"
-
-
 # 普通日志时间格式。
 DATE_FORMAT: Final[str] = "%Y-%m-%d %H:%M:%S"
-
-
-# Rich 日志时间格式。
-RICH_DATE_FORMAT: Final[str] = "%H:%M:%S"
 
 
 # ---------------------------------------------------------------------------
@@ -91,6 +72,7 @@ THIRD_PARTY_LOG_LEVELS: Final[dict[str, str]] = {
     "httpx": "WARNING",
     "httpcore": "WARNING",
     "openai": "WARNING",
+    "langchain_openai": "WARNING",
     "urllib3": "WARNING",
     "asyncio": "WARNING",
 }
@@ -129,66 +111,6 @@ def _build_third_party_loggers() -> dict[str, dict[str, Any]]:
     }
 
 
-def _build_rich_handler(log_level: str) -> dict[str, Any]:
-    """
-    构建开发环境使用的 RichHandler。
-
-    RichHandler 会自动为以下内容添加颜色：
-
-    - DEBUG
-    - INFO
-    - WARNING
-    - ERROR
-    - CRITICAL
-    - 异常堆栈
-    - Python 对象、数字和部分关键字
-
-    Parameters
-    ----------
-    log_level:
-        当前日志等级，例如 DEBUG 或 INFO。
-    """
-
-    return {
-        # dictConfig 会根据这个完整类路径创建 RichHandler。
-        "class": "rich.logging.RichHandler",
-        # Handler 自身的最低输出等级。
-        "level": log_level,
-        # 使用 Rich 专用 Formatter。
-        "formatter": "rich",
-        # 是否显示时间列。
-        "show_time": True,
-        # 是否显示日志级别列。
-        "show_level": True,
-        # 是否显示调用日志的文件路径和代码行。
-        "show_path": True,
-        # 使用 Rich 格式化异常堆栈。
-        "rich_tracebacks": True,
-        # DEBUG=true 时显示异常发生位置的局部变量。
-        #
-        # 注意：
-        # 局部变量中可能包含敏感信息。
-        # 因此只有 DEBUG 模式开启时才显示。
-        "tracebacks_show_locals": settings.debug,
-        # 异常堆栈中额外显示的上下文代码行数量。
-        "tracebacks_extra_lines": 2,
-        # 控制 Rich 时间列格式。
-        "log_time_format": RICH_DATE_FORMAT,
-        # 不全局开启 Rich Markup。
-        #
-        # 原因：
-        # 某些第三方日志可能包含类似：
-        #
-        #     [1, 2, 3]
-        #
-        # 如果全局启用 markup，方括号可能被误认为 Rich 标签。
-        #
-        # 某一条业务日志确实需要颜色标签时，
-        # 可以通过 extra={"markup": True} 单独开启。
-        "markup": False,
-    }
-
-
 def _build_plain_handler(log_level: str) -> dict[str, Any]:
     """
     构建测试和生产环境使用的普通 StreamHandler。
@@ -222,16 +144,7 @@ def _build_logging_config() -> dict[str, Any]:
     """
     构建整个 DecisionFlow 的 logging 配置字典。
 
-    根据 APP_ENV 选择不同的 Handler：
-
-    development:
-        使用 RichHandler，带颜色和高亮异常堆栈。
-
-    testing:
-        使用普通文本 Handler。
-
-    production:
-        使用普通文本 Handler。
+    所有环境统一使用普通文本 Handler，保持终端输出紧凑、清晰。
 
     Returns
     -------
@@ -242,11 +155,7 @@ def _build_logging_config() -> dict[str, Any]:
     # upper() 可以保证传入 logging 的值格式统一。
     log_level = settings.log_level.upper()
 
-    # 只有开发环境使用 Rich 彩色日志。
-    if settings.app_env == "development":
-        console_handler = _build_rich_handler(log_level)
-    else:
-        console_handler = _build_plain_handler(log_level)
+    console_handler = _build_plain_handler(log_level)
 
     return {
         # dictConfig 配置格式的固定版本，目前必须写 1。
@@ -258,12 +167,6 @@ def _build_logging_config() -> dict[str, Any]:
         "disable_existing_loggers": False,
         # 日志格式定义。
         "formatters": {
-            # RichHandler 自己负责显示时间和日志等级，
-            # 所以这里不再重复添加。
-            "rich": {
-                "format": RICH_LOG_FORMAT,
-            },
-            # 测试和生产环境使用的普通文本格式。
             "plain": {
                 "format": PLAIN_LOG_FORMAT,
                 "datefmt": DATE_FORMAT,
@@ -343,7 +246,7 @@ def setup_logging(*, force: bool = False) -> None:
         "Logging initialized: environment=%s, level=%s, handler=%s",
         settings.app_env,
         settings.log_level,
-        ("RichHandler" if settings.app_env == "development" else "StreamHandler"),
+        "StreamHandler",
     )
 
 
