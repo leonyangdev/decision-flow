@@ -36,9 +36,9 @@ class Settings(BaseSettings):
         "openai",
         "openrouter",
         "dashscope",
-    ] = "dashscope"
+    ] = "openai"
 
-    model_name: str = "qwen3.7-plus"
+    model_name: str = "gpt-4o-mini"
     model_base_url: str | None = None
 
     # 必填，空字符串也会因 env_ignore_empty=True 被忽略
@@ -47,10 +47,10 @@ class Settings(BaseSettings):
     model_temperature: float = 0.7
     model_timeout_seconds: int = 60
 
-    langsmith_tracing: bool = True
+    langsmith_tracing: bool = False
     langsmith_endpoint: str = "https://api.smith.langchain.com"
-    langsmith_api_key: SecretStr
-    langsmith_project: str = "decisionflow-dev"
+    langsmith_api_key: SecretStr | None = None
+    langsmith_project: str = "decisionflow-helpdesk-dev"
 
 
 settings = Settings()
